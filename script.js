@@ -1,101 +1,60 @@
-(() => {
-  const header = document.querySelector(".site-header");
-  const navToggle = document.querySelector(".nav-toggle");
-  const navLinks = document.querySelector("#nav-links");
-  const navAnchors = Array.from(document.querySelectorAll(".nav-link"));
+// Keep demo clips silent, looping, and free of viewer controls.
+for (const video of document.querySelectorAll('video.demo')) {
+  const keepSilent = () => {
+    video.muted = true;
+    video.defaultMuted = true;
+    video.volume = 0;
+    video.controls = false;
+  };
 
-  // Footer year
-  const yearEl = document.getElementById("year");
-  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+  keepSilent();
+  video.addEventListener('volumechange', keepSilent);
+  video.addEventListener('pause', () => {
+    keepSilent();
+    video.play().catch(() => {});
+  });
+  video.play().catch(() => {});
+}
 
-  // Mobile nav toggle
-  if (navToggle && navLinks) {
-    navToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", String(isOpen));
-    });
+// Collapsible lists (used for News + Other News): show N most recent items, expand on click.
+for (const list of document.querySelectorAll('ul[data-collapsible-list]')) {
+  const showCountAttr = list.getAttribute('data-show-count') || '3';
+  const showCount = Math.max(1, Number.parseInt(showCountAttr, 10) || 3);
+  const items = Array.from(list.children).filter((el) => el instanceof HTMLLIElement);
+  if (items.length <= showCount) continue;
 
-    // Close menu when clicking a link (mobile)
-    navLinks.addEventListener("click", (e) => {
-      const target = e.target;
-      if (!(target instanceof HTMLElement)) return;
-      const anchor = target.closest("a");
-      if (!anchor) return;
-      navLinks.classList.remove("is-open");
-      navToggle.setAttribute("aria-expanded", "false");
-    });
-
-    // Close menu on Escape
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      navLinks.classList.remove("is-open");
-      navToggle.setAttribute("aria-expanded", "false");
-    });
+  // Ensure list has an id for aria-controls.
+  if (!list.id) {
+    const parentSection = list.closest('section');
+    const base = parentSection?.id ? `${parentSection.id}-list` : 'collapsible-list';
+    let candidate = base;
+    let i = 2;
+    while (document.getElementById(candidate)) candidate = `${base}-${i++}`;
+    list.id = candidate;
   }
 
-  // Profile image fallback if missing
-  const profileImg = document.getElementById("profile-img");
-  const avatarFallback = document.getElementById("avatar-fallback");
-  if (profileImg && avatarFallback && profileImg instanceof HTMLImageElement) {
-    const showFallback = () => {
-      profileImg.style.display = "none";
-      avatarFallback.style.display = "grid";
-    };
+  let expanded = false;
 
-    avatarFallback.style.display = "none";
-    if (!profileImg.complete) {
-      profileImg.addEventListener("error", showFallback, { once: true });
-    } else if (profileImg.naturalWidth === 0) {
-      showFallback();
-    }
-  }
-
-  // Smooth scrolling with sticky-header offset
-  const getHeaderOffset = () => (header ? header.getBoundingClientRect().height : 0);
-  navAnchors.forEach((a) => {
-    a.addEventListener("click", (e) => {
-      const href = a.getAttribute("href") || "";
-      if (!href.startsWith("#")) return;
-      const id = href.slice(1);
-      const section = document.getElementById(id);
-      if (!section) return;
-      e.preventDefault();
-
-      const y = section.getBoundingClientRect().top + window.scrollY - getHeaderOffset() - 10;
-      window.scrollTo({ top: y, behavior: "smooth" });
-      history.pushState(null, "", href);
+  const applyState = () => {
+    items.forEach((li, idx) => {
+      li.hidden = !expanded && idx >= showCount;
     });
+  };
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'news-toggle';
+  button.setAttribute('aria-controls', list.id);
+  button.setAttribute('aria-expanded', 'false');
+  button.textContent = 'Show more ↓';
+
+  button.addEventListener('click', () => {
+    expanded = !expanded;
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? 'Show less ↑' : 'Show more ↓';
+    applyState();
   });
 
-  // Active nav highlighting
-  const sections = navAnchors
-    .map((a) => (a.getAttribute("href") || "").slice(1))
-    .map((id) => document.getElementById(id))
-    .filter(Boolean);
-
-  if ("IntersectionObserver" in window && sections.length > 0) {
-    const byId = new Map(navAnchors.map((a) => [(a.getAttribute("href") || "").slice(1), a]));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((en) => en.isIntersecting)
-          .sort((a, b) => (b.intersectionRatio || 0) - (a.intersectionRatio || 0))[0];
-
-        if (!visible || !(visible.target instanceof HTMLElement)) return;
-        const activeId = visible.target.id;
-
-        navAnchors.forEach((a) => a.classList.remove("is-active"));
-        const activeLink = byId.get(activeId);
-        if (activeLink) activeLink.classList.add("is-active");
-      },
-      {
-        root: null,
-        threshold: [0.35, 0.5, 0.65],
-        rootMargin: `-${getHeaderOffset() + 16}px 0px -55% 0px`,
-      }
-    );
-
-    sections.forEach((s) => observer.observe(s));
-  }
-})();
-
+  list.insertAdjacentElement('afterend', button);
+  applyState();
+}
