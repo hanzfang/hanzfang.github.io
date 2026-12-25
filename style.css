@@ -143,13 +143,16 @@ aside { min-width: 0; }
   margin-bottom: 12px;
 }
 
-video.demo {
-  pointer-events: none;
+/* Hide the iPhone start overlay; a tap on the clip starts playback if needed. */
+video.demo::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
 }
 .paper-links { gap: 12px; margin-top: 10px; }
 .paper-links a { font-size: .84rem; }
 .authors { color: var(--muted); font-size: .88rem; margin: 10px 0; }
 strong { color: var(--navy); font-weight: 400; }
+.authors strong { font-weight: 700; }
 .summary { font-size: .96rem; margin: 0; }
 
 /* Narrow screens */

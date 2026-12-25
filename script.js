@@ -1,19 +1,26 @@
-// Keep demo clips silent, looping, and free of viewer controls.
+// Keep demo clips silent and looping. Phones often block autoplay, so also start on tap.
 for (const video of document.querySelectorAll('video.demo')) {
   const keepSilent = () => {
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
     video.controls = false;
+    video.playsInline = true;
+  };
+
+  const tryPlay = () => {
+    keepSilent();
+    return video.play().catch(() => {});
   };
 
   keepSilent();
   video.addEventListener('volumechange', keepSilent);
-  video.addEventListener('pause', () => {
-    keepSilent();
-    video.play().catch(() => {});
+  video.addEventListener('loadeddata', tryPlay);
+  video.addEventListener('click', tryPlay);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) tryPlay();
   });
-  video.play().catch(() => {});
+  tryPlay();
 }
 
 // Collapsible lists (used for News + Other News): show N most recent items, expand on click.
