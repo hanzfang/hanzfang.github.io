@@ -36,7 +36,7 @@ a:hover, a:focus-visible {
   text-decoration: underline;
 }
 
-h1, h2, h3, .name {
+h1, h2, h3 {
   margin: 0;
   color: var(--navy);
   line-height: 1.22;
@@ -62,9 +62,8 @@ header, footer {
   padding: 21px 0;
 }
 
-header { border-bottom: 2px solid var(--navy); }
+header { justify-content: flex-end; border-bottom: 2px solid var(--navy); }
 footer { padding-bottom: 40px; }
-.name { font-size: 1.2rem; }
 
 header a, footer a, .links a, .paper-links a {
   text-decoration: none;
